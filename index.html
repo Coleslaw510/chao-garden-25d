@@ -293,8 +293,8 @@ const ORIGIN_Y = DESIGN_H * 0.585;
 function toPx(wx, wz) {
   return { x: ORIGIN_X + (wx - wz) * ISO_X, y: ORIGIN_Y + (wx + wz) * ISO_Y };
 }
-function depthOf(wx, wz) {
-  return 400 + Math.round((wx + wz) * 24);
+function depthOf(py) {
+  return 400 + Math.round(py);
 }
 
 /* ---------- content ---------- */
@@ -305,23 +305,23 @@ const CROPS = {
 };
 
 const PROPS = [
-  { id: 'house', art: 'chao-house', wx: -2.95, wz: -1.95, h: 430, sh: 330, kind: 'house' },
-  { id: 'treeA', art: 'tree-shade', wx: -6.30, wz:  0.55, h: 300, sh: 240, kind: 'decor' },
-  { id: 'treeB', art: 'tree-palm',  wx:  5.55, wz: -2.15, h: 300, sh: 150, kind: 'decor' },
-  { id: 'treeC', art: 'tree-palm',  wx:  6.55, wz: -1.05, h: 260, sh: 130, kind: 'decor' },
-  { id: 'rockA', art: 'rock-a',     wx: -5.20, wz:  2.55, h: 92,  sh: 130, kind: 'decor' },
-  { id: 'flowA', art: 'flowers',    wx:  3.35, wz:  2.55, h: 74,  sh: 96,  kind: 'decor' },
-  { id: 'flowB', art: 'flowers',    wx: -1.95, wz:  3.35, h: 66,  sh: 88,  kind: 'decor' },
+  { id: 'house', art: 'chao-house', px:  700, py: 500, h: 380, sh: 300, kind: 'house' },
+  { id: 'treeA', art: 'tree-shade', px:  330, py: 520, h: 340, sh: 0,   kind: 'decor' },
+  { id: 'treeB', art: 'tree-palm',  px: 1560, py: 470, h: 360, sh: 0,   kind: 'decor' },
+  { id: 'treeC', art: 'tree-palm',  px: 1730, py: 640, h: 300, sh: 0,   kind: 'decor' },
+  { id: 'rockA', art: 'rock-a',     px:  600, py: 820, h: 120, sh: 0,   kind: 'decor' },
+  { id: 'flowA', art: 'flowers',    px: 1390, py: 800, h: 110, sh: 0,   kind: 'decor' },
+  { id: 'flowB', art: 'flowers',    px:  830, py: 910, h: 95,  sh: 0,   kind: 'decor' },
 ];
 
 const PLOTS = [
-  { id: 'p0', wx: -0.10, wz: 0.95 },
-  { id: 'p1', wx:  1.80, wz: 0.95 },
-  { id: 'p2', wx: -0.10, wz: 2.85 },
-  { id: 'p3', wx:  1.80, wz: 2.85 },
+  { id: 'p0', px:  950, py: 600 },
+  { id: 'p1', px: 1104, py: 677 },
+  { id: 'p2', px:  796, py: 677 },
+  { id: 'p3', px:  950, py: 754 },
 ];
-const PLOT_W = 168;
-const PLOT_H = 96;
+const PLOT_W = 300;
+const PLOT_H = 150;
 
 /* ---------- save ---------- */
 const SAVE_KEY = 'chao25d.save.v1';
@@ -333,7 +333,7 @@ const freshState = () => ({
   pantry: 0,
   pantryMax: 45,
   plots: PLOTS.map(() => ({ crop: null, at: 0, ready: 0 })),
-  chao: { name: 'Chao', color: 'chao-blue', wx: 0.4, wz: 0.2, mood: 72, hunger: 40, petAt: 0 },
+  chao: { name: 'Chao', color: 'chao-blue', wx: -2.6, wz: -0.4, mood: 72, hunger: 40, petAt: 0 },
   seenIntro: false,
 });
 
@@ -443,16 +443,16 @@ function buildProp(p) {
   const sh = el('div', 'sh');
   sh.style.width = (p.sh * 1.9) + 'px';
   sh.style.height = (p.sh * 0.7) + 'px';
-  sh.style.opacity = p.kind === 'decor' ? '.30' : '.38';
+  sh.style.opacity = '.32';
+  if (!p.sh) sh.style.display = 'none';
   const img = el('img');
   img.src = 'art/' + p.art + '.webp';
   img.alt = '';
   img.style.height = p.h + 'px';
   img.style.width = 'auto';
   img.draggable = false;
-  const pt = toPx(p.wx, p.wz);
-  n.style.transform = 'translate(' + pt.x.toFixed(1) + 'px,' + pt.y.toFixed(1) + 'px)';
-  n.style.zIndex = depthOf(p.wx, p.wz);
+  n.style.transform = 'translate(' + p.px.toFixed(1) + 'px,' + p.py.toFixed(1) + 'px)';
+  n.style.zIndex = depthOf(p.py);
   n.appendChild(sh);
   n.appendChild(img);
   n.dataset.id = p.id;
@@ -468,18 +468,18 @@ function buildProp(p) {
 function buildPlot(p, i) {
   const n = el('div', 'prop');
   const sh = el('div', 'sh');
-  sh.style.width = (PLOT_W * 1.02) + 'px';
-  sh.style.height = (PLOT_W * 0.34) + 'px';
-  sh.style.opacity = '.30';
+  sh.style.width = (PLOT_W * 0.9) + 'px';
+  sh.style.height = (PLOT_W * 0.28) + 'px';
+  sh.style.opacity = '.20';
   const img = el('img');
   img.src = 'art/plot-empty.webp';
   img.alt = '';
   img.style.height = PLOT_H + 'px';
+  img.style.width = PLOT_W + 'px';
   img.draggable = false;
   const tag = el('div', 'tag');
-  const pt = toPx(p.wx, p.wz);
-  n.style.transform = 'translate(' + pt.x.toFixed(1) + 'px,' + pt.y.toFixed(1) + 'px)';
-  n.style.zIndex = depthOf(p.wx, p.wz);
+  n.style.transform = 'translate(' + p.px.toFixed(1) + 'px,' + p.py.toFixed(1) + 'px)';
+  n.style.zIndex = depthOf(p.py);
   n.appendChild(sh);
   n.appendChild(img);
   n.appendChild(tag);
@@ -664,7 +664,7 @@ function stepChao(dt) {
   const pt = toPx(c.wx, c.wz);
   const bob = Math.sin(chaoAI.bob) * 2.4;
   chaoEl.node.style.transform = 'translate(' + pt.x.toFixed(1) + 'px,' + (pt.y + bob).toFixed(1) + 'px)';
-  chaoEl.node.style.zIndex = String(depthOf(c.wx, c.wz) + 30);
+  chaoEl.node.style.zIndex = String(depthOf(pt.y) + 30);
   chaoEl.img.style.transform = 'translate(-50%,-100%) scaleX(' + (chaoAI.dir < 0 ? -1 : 1) + ')';
 }
 
