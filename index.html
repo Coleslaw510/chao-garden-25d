@@ -112,7 +112,7 @@
   #lvlring small{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);
     font-size:9px;font-weight:800;letter-spacing:.6px;color:#fff;
     background:rgba(10,28,60,.8);padding:1px 5px;border-radius:99px}
-  #xpwrap{display:flex;flex-direction:column;gap:3px;width:104px}
+  #xpwrap{display:flex;flex-direction:column;gap:3px;width:86px}
   #xpbar{height:11px;border-radius:6px;overflow:hidden;
     background:rgba(8,24,58,.55);
     border:2px solid rgba(255,255,255,.45);
@@ -315,13 +315,13 @@ const PROPS = [
 ];
 
 const PLOTS = [
-  { id: 'p0', px:  950, py: 600 },
-  { id: 'p1', px: 1104, py: 677 },
-  { id: 'p2', px:  796, py: 677 },
-  { id: 'p3', px:  950, py: 754 },
+  { id: 'p0', px:  940, py: 590 },
+  { id: 'p1', px: 1098, py: 669 },
+  { id: 'p2', px:  782, py: 669 },
+  { id: 'p3', px:  940, py: 748 },
 ];
-const PLOT_W = 300;
-const PLOT_H = 150;
+const PLOT_W = 270;
+const PLOT_H = 135;
 
 /* ---------- save ---------- */
 const SAVE_KEY = 'chao25d.save.v1';
@@ -333,7 +333,7 @@ const freshState = () => ({
   pantry: 0,
   pantryMax: 45,
   plots: PLOTS.map(() => ({ crop: null, at: 0, ready: 0 })),
-  chao: { name: 'Chao', color: 'chao-blue', wx: -2.6, wz: -0.4, mood: 72, hunger: 40, petAt: 0 },
+  chao: { name: 'Chao', color: 'chao-blue', px: 560, py: 800, mood: 72, hunger: 40, petAt: 0 },
   seenIntro: false,
 });
 
@@ -360,8 +360,14 @@ function loadState() {
       const c = s.chao;
       if (typeof p.chao.name === 'string') c.name = p.chao.name.slice(0, 14);
       if (typeof p.chao.color === 'string') c.color = p.chao.color;
-      if (Number.isFinite(p.chao.wx)) c.wx = p.chao.wx;
-      if (Number.isFinite(p.chao.wz)) c.wz = p.chao.wz;
+      if (Number.isFinite(p.chao.px) && Number.isFinite(p.chao.py)) {
+        c.px = p.chao.px;
+        c.py = p.chao.py;
+      } else if (Number.isFinite(p.chao.wx) && Number.isFinite(p.chao.wz)) {
+        const pt = toPx(p.chao.wx, p.chao.wz);
+        c.px = pt.x;
+        c.py = pt.y;
+      }
       if (Number.isFinite(p.chao.mood)) c.mood = clamp(p.chao.mood, 0, 100);
       if (Number.isFinite(p.chao.hunger)) c.hunger = clamp(p.chao.hunger, 0, 100);
       if (Number.isFinite(p.chao.petAt)) c.petAt = p.chao.petAt;
@@ -617,7 +623,7 @@ function plant(i, key) {
 }
 
 /* ---------- chao ---------- */
-const chaoAI = { tx: 0.4, tz: 0.2, wait: 0, dir: 1, bob: 0 };
+const chaoAI = { tx: 560, ty: 800, wait: 0, dir: 1, bob: 0 };
 
 function petChao() {
   const c = S.chao;
@@ -636,22 +642,21 @@ function petChao() {
 }
 
 function pickChaoTarget() {
-  const r = 2.6;
-  chaoAI.tx = clamp(S.chao.wx + (Math.random() * 2 - 1) * r, -4.4, 4.4);
-  chaoAI.tz = clamp(S.chao.wz + (Math.random() * 2 - 1) * r, -2.6, 3.4);
+  chaoAI.tx = 360 + Math.random() * 340;
+  chaoAI.ty = 690 + Math.random() * 200;
   chaoAI.wait = 900 + Math.random() * 2200;
 }
 
 function stepChao(dt) {
   const c = S.chao;
-  const dx = chaoAI.tx - c.wx;
-  const dz = chaoAI.tz - c.wz;
-  const d = Math.hypot(dx, dz);
-  if (d > 0.06) {
-    const sp = Math.min(d, 0.85 * dt);
-    c.wx += (dx / d) * sp;
-    c.wz += (dz / d) * sp;
-    chaoAI.dir = dx + dz < 0 ? -1 : 1;
+  const dx = chaoAI.tx - c.px;
+  const dy = chaoAI.ty - c.py;
+  const d = Math.hypot(dx, dy);
+  if (d > 4) {
+    const sp = Math.min(d, 95 * dt);
+    c.px += (dx / d) * sp;
+    c.py += (dy / d) * sp;
+    chaoAI.dir = dx < 0 ? -1 : 1;
     chaoAI.bob += dt * 11;
   } else {
     chaoAI.bob += dt * 3.2;
@@ -661,10 +666,9 @@ function stepChao(dt) {
   c.hunger = clamp(c.hunger + dt * 0.55, 0, 100);
   if (c.hunger > 88) c.mood = clamp(c.mood - dt * 0.9, 0, 100);
 
-  const pt = toPx(c.wx, c.wz);
   const bob = Math.sin(chaoAI.bob) * 2.4;
-  chaoEl.node.style.transform = 'translate(' + pt.x.toFixed(1) + 'px,' + (pt.y + bob).toFixed(1) + 'px)';
-  chaoEl.node.style.zIndex = String(depthOf(pt.y) + 30);
+  chaoEl.node.style.transform = 'translate(' + c.px.toFixed(1) + 'px,' + (c.py + bob).toFixed(1) + 'px)';
+  chaoEl.node.style.zIndex = String(depthOf(c.py) + 30);
   chaoEl.img.style.transform = 'translate(-50%,-100%) scaleX(' + (chaoAI.dir < 0 ? -1 : 1) + ')';
 }
 
