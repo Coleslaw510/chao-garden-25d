@@ -1,0 +1,925 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<meta http-equiv="Pragma" content="no-cache">
+<meta http-equiv="Expires" content="0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1b4fa8">
+<title>Chao Garden</title>
+<style>
+  :root{
+    --st: env(safe-area-inset-top, 0px);
+    --sr: env(safe-area-inset-right, 0px);
+    --sb: env(safe-area-inset-bottom, 0px);
+    --sl: env(safe-area-inset-left, 0px);
+
+    --blue-900:#0d2a63;
+    --blue-800:#123a8c;
+    --blue-700:#1b4fa8;
+    --blue-500:#2f74d0;
+    --cyan:#35c7f0;
+    --gold:#f5b942;
+    --gold-deep:#d99420;
+    --cream:#fff6e2;
+    --ink:#0e1e3c;
+    --ok:#54c25b;
+    --bad:#e2564b;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#7fd0f2}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;
+    color:var(--ink);
+    -webkit-user-select:none;user-select:none;
+    -webkit-tap-highlight-color:transparent;
+    touch-action:none;
+  }
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+
+  /* ---------- stage ---------- */
+  #stage{position:absolute;inset:0;overflow:hidden;
+    background:
+      radial-gradient(120% 80% at 50% 0%, #b8ecff 0%, #8fd3f0 45%, #6cbfe4 100%);
+  }
+  #world{
+    position:absolute;left:0;top:0;width:1920px;height:1080px;
+    transform-origin:0 0;
+    will-change:transform;
+    backface-visibility:hidden;
+  }
+  #ground{position:absolute;left:0;top:0;width:1920px;height:1080px;display:block;
+    -webkit-user-drag:none;user-select:none}
+
+  .prop{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+  .prop img{position:absolute;left:0;top:0;transform:translate(-50%,-100%);
+    display:block;-webkit-user-drag:none;pointer-events:auto;
+    filter:saturate(1.02)}
+  .prop .sh{position:absolute;left:0;top:0;transform:translate(-50%,-50%);
+    border-radius:50%;pointer-events:none;
+    background:radial-gradient(closest-side, rgba(20,40,20,.42), rgba(20,40,20,.18) 58%, rgba(20,40,20,0) 100%);
+  }
+  .prop .tag{position:absolute;left:0;top:0;transform:translate(-50%,6px);
+    display:flex;align-items:center;gap:4px;
+    padding:3px 8px;border-radius:99px;
+    background:rgba(10,28,60,.82);color:#fff;
+    font-size:12px;font-weight:700;letter-spacing:.2px;
+    box-shadow:0 2px 6px rgba(0,20,50,.35);
+    white-space:nowrap;pointer-events:none}
+  .prop .tag .bar{width:34px;height:4px;border-radius:2px;background:rgba(255,255,255,.28);overflow:hidden}
+  .prop .tag .bar i{display:block;height:100%;background:var(--cyan);border-radius:2px}
+
+  .chao{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+  .chao img{position:absolute;left:0;top:0;transform:translate(-50%,-100%);display:block;pointer-events:auto}
+  .chao .sh{position:absolute;left:0;top:0;transform:translate(-50%,-50%);border-radius:50%;
+    background:radial-gradient(closest-side, rgba(20,40,20,.40), rgba(20,40,20,.14) 60%, rgba(20,40,20,0) 100%)}
+  .chao .bubble{position:absolute;left:0;top:0;transform:translate(-50%,-100%);
+    font-size:11px;font-weight:800;color:#fff;background:rgba(10,28,60,.8);
+    padding:2px 6px;border-radius:99px;pointer-events:none;white-space:nowrap}
+
+  /* ---------- hud ---------- */
+  #hud{position:absolute;left:0;right:0;top:0;
+    padding:calc(var(--st) + 6px) calc(var(--sr) + 10px) 0 calc(var(--sl) + 10px);
+    display:flex;align-items:flex-start;gap:8px;pointer-events:none;z-index:40}
+
+  .chip{
+    display:flex;align-items:center;gap:6px;
+    height:38px;padding:0 11px;border-radius:12px;
+    background:linear-gradient(180deg,#2a63c4 0%, #17408f 100%);
+    border:2px solid rgba(255,255,255,.55);
+    box-shadow:0 2px 0 rgba(9,26,60,.5), inset 0 2px 0 rgba(255,255,255,.30), 0 6px 14px rgba(8,26,60,.28);
+    color:#fff;font-weight:800;font-size:15px;letter-spacing:.2px;
+    pointer-events:auto;
+  }
+  .chip.gold{background:linear-gradient(180deg,#ffd066 0%, #e5a12c 100%);color:#3a2408;
+    border-color:rgba(255,255,255,.7);text-shadow:0 1px 0 rgba(255,255,255,.45)}
+  .chip .ico{width:20px;height:20px;flex:none;display:block}
+  .chip .num{font-variant-numeric:tabular-nums}
+
+  #lvlbox{display:flex;align-items:center;gap:8px;pointer-events:auto}
+  #lvlring{
+    position:relative;width:46px;height:46px;border-radius:50%;
+    background:radial-gradient(circle at 35% 28%, #ffe6a3, #f5b942 55%, #c9861c 100%);
+    border:2px solid rgba(255,255,255,.8);
+    box-shadow:0 2px 0 rgba(9,26,60,.45), inset 0 -3px 6px rgba(120,60,0,.35), 0 6px 16px rgba(8,26,60,.25);
+    display:flex;align-items:center;justify-content:center;
+    color:#3a2408;font-weight:900;font-size:19px;
+    text-shadow:0 1px 0 rgba(255,255,255,.6);
+  }
+  #lvlring small{position:absolute;bottom:-9px;left:50%;transform:translateX(-50%);
+    font-size:9px;font-weight:800;letter-spacing:.6px;color:#fff;
+    background:rgba(10,28,60,.8);padding:1px 5px;border-radius:99px}
+  #xpwrap{display:flex;flex-direction:column;gap:3px;width:104px}
+  #xpbar{height:11px;border-radius:6px;overflow:hidden;
+    background:rgba(8,24,58,.55);
+    border:2px solid rgba(255,255,255,.45);
+    box-shadow:inset 0 2px 0 rgba(255,255,255,.18)}
+  #xpbar i{display:block;height:100%;width:0%;
+    background:linear-gradient(90deg,#7ee8ff,#35c7f0 60%,#1fa9d8);
+    border-radius:4px;transition:width .35s ease}
+  #xptext{font-size:10px;font-weight:800;color:#fff;letter-spacing:.3px;
+    text-shadow:0 1px 2px rgba(6,20,50,.6);font-variant-numeric:tabular-nums}
+
+  #hudright{margin-left:auto;display:flex;gap:8px}
+
+  /* ---------- dock ---------- */
+  #dock{position:absolute;left:0;right:0;bottom:0;
+    padding:0 calc(var(--sr) + 10px) calc(var(--sb) + 8px) calc(var(--sl) + 10px);
+    display:flex;align-items:flex-end;gap:8px;z-index:40}
+  .btn{
+    position:relative;display:flex;align-items:center;justify-content:center;gap:6px;
+    height:44px;padding:0 13px;border-radius:13px;
+    background:linear-gradient(180deg,#2a63c4 0%, #17408f 100%);
+    border:2px solid rgba(255,255,255,.5);
+    box-shadow:0 3px 0 rgba(9,26,60,.5), inset 0 2px 0 rgba(255,255,255,.28), 0 8px 18px rgba(8,26,60,.3);
+    color:#fff;font-weight:800;font-size:13px;letter-spacing:.3px;
+    pointer-events:auto;
+  }
+  .btn .ico{width:20px;height:20px;display:block}
+  .btn.gold{background:linear-gradient(180deg,#ffd066,#e5a12c);color:#3a2408;
+    border-color:rgba(255,255,255,.7)}
+  .btn:active{transform:translateY(1px) scale(.985)}
+  #dockright{margin-left:auto;display:flex;gap:8px}
+
+  /* ---------- sheet ---------- */
+  #sheet{
+    position:absolute;left:calc(var(--sl) + 10px);right:calc(var(--sr) + 10px);
+    bottom:calc(var(--sb) + 62px);
+    z-index:60;border-radius:16px;
+    background:linear-gradient(180deg,#fffaf0 0%, #ffeccc 100%);
+    border:3px solid #1b4fa8;
+    box-shadow:0 12px 30px rgba(8,26,60,.45), inset 0 3px 0 rgba(255,255,255,.9);
+    padding:12px 12px 10px;
+    display:none;opacity:0;visibility:hidden;transform:translateY(16px);
+    transition:transform .22s ease, opacity .18s ease, visibility .18s;
+    max-height:min(56vh, 320px);
+    overflow:auto;
+  }
+  #sheet.on{display:block;opacity:1;visibility:visible;transform:translateY(0)}
+  .sh-head{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+  .sh-title{font-weight:900;font-size:15px;letter-spacing:.2px;color:#123a8c}
+  .sh-sub{font-size:11px;font-weight:700;color:#7a6a4a;margin-top:-1px}
+  .sh-close{width:26px;height:26px;border-radius:8px;background:#123a8c;color:#fff;
+    display:flex;align-items:center;justify-content:center;margin-left:auto;font-size:14px;font-weight:900}
+  .sh-body{font-size:12.5px;line-height:1.42;color:#4a3a22;font-weight:600}
+  .sh-row{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid rgba(180,150,100,.25)}
+  .sh-row b{font-weight:800;color:#123a8c}
+  .sh-actions{display:flex;gap:8px;margin-top:9px}
+  .sh-actions .btn{height:40px;flex:1}
+  .opt{display:flex;align-items:center;gap:9px;width:100%;padding:9px 10px;border-radius:11px;
+    background:linear-gradient(180deg,#fff 0%,#ffe9c8 100%);
+    border:2px solid #d9b98a;box-shadow:inset 0 2px 0 rgba(255,255,255,.9);
+    font-weight:800;font-size:13px;color:#4a3a22;margin-top:7px}
+  .opt .cost{margin-left:auto;font-size:11px;font-weight:800;color:#8a6a30;
+    background:rgba(255,255,255,.7);padding:2px 7px;border-radius:99px}
+  .opt:disabled{opacity:.55}
+  .opt .dot{width:12px;height:12px;border-radius:50%;flex:none;
+    background:linear-gradient(180deg,#ffe07a,#d9832a)}
+
+  /* ---------- toast ---------- */
+  #toast{position:absolute;left:50%;top:calc(var(--st) + 64px);transform:translateX(-50%);
+    z-index:80;pointer-events:none;display:flex;flex-direction:column;gap:6px;align-items:center}
+  .tst{
+    padding:6px 12px;border-radius:99px;font-size:12px;font-weight:800;letter-spacing:.2px;
+    background:rgba(10,28,60,.9);color:#fff;border:2px solid rgba(255,255,255,.45);
+    box-shadow:0 6px 16px rgba(8,26,60,.35);
+    animation:tin .2s ease both;
+  }
+  @keyframes tin{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+  /* ---------- splash ---------- */
+  #splash{position:absolute;inset:0;z-index:200;display:flex;flex-direction:column;
+    align-items:center;justify-content:center;gap:16px;
+    background:radial-gradient(120% 90% at 50% 20%, #b8ecff 0%, #6cb9e6 55%, #2f74d0 100%);
+    transition:opacity .5s ease, visibility .5s}
+  #splash.off{opacity:0;visibility:hidden}
+  #splash h1{font-size:30px;font-weight:900;letter-spacing:1.2px;color:#fff;
+    text-shadow:0 2px 0 #123a8c, 0 10px 22px rgba(8,26,60,.45)}
+  #splash p{font-size:11.5px;font-weight:800;letter-spacing:.6px;color:#e8f8ff}
+  #loadbar{width:180px;height:12px;border-radius:8px;overflow:hidden;
+    background:rgba(8,24,58,.4);border:2px solid rgba(255,255,255,.6)}
+  #loadbar i{display:block;height:100%;width:6%;
+    background:linear-gradient(90deg,#7ee8ff,#35c7f0);transition:width .25s ease}
+  .sp-orb{width:64px;height:64px;border-radius:50%;
+    background:radial-gradient(circle at 36% 30%, #fff, #ffe07a 40%, #f5b942 75%, #c9861c);
+    border:2px solid rgba(255,255,255,.8);
+    box-shadow:0 10px 26px rgba(8,26,60,.35), inset 0 -6px 10px rgba(120,60,0,.35);
+    animation:hover 3.2s ease-in-out infinite}
+  @keyframes hover{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
+
+  @media (max-height:340px){
+    #splash h1{font-size:22px}
+    .sp-orb{width:48px;height:48px}
+  }
+</style>
+</head>
+<body>
+
+<div id="splash">
+  <div class="sp-orb"></div>
+  <h1>CHAO GARDEN</h1>
+  <p>PREPARING THE MEADOW</p>
+  <div id="loadbar"><i></i></div>
+</div>
+
+<div id="stage">
+  <div id="world">
+    <img id="ground" src="art/ground-meadow.webp" alt="">
+  </div>
+</div>
+
+<header id="hud">
+  <div id="lvlbox">
+    <div id="lvlring"><span id="lvl">1</span><small>LEVEL</small></div>
+    <div id="xpwrap">
+      <div id="xpbar"><i></i></div>
+      <div id="xptext">0 / 60 XP</div>
+    </div>
+  </div>
+  <div id="hudright">
+    <div class="chip gold" id="ringsChip">
+      <svg class="ico" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.5" fill="#ffdf7a" stroke="#a46a12" stroke-width="2"/><circle cx="12" cy="12" r="4.4" fill="none" stroke="#a46a12" stroke-width="1.6"/></svg>
+      <span class="num" id="rings">180</span>
+    </div>
+  </div>
+</header>
+
+<footer id="dock">
+  <div class="chip" id="pantryChip">
+    <svg class="ico" viewBox="0 0 24 24" fill="none"><path d="M5 8h14l-1.5 12H6.5L5 8Z" fill="#ffd98a" stroke="#8a5a20" stroke-width="1.8"/><path d="M8.5 8V5.5h7V8" stroke="#8a5a20" stroke-width="1.8" fill="#c8e88a"/></svg>
+    <span class="num" id="pantry">0 / 45</span>
+  </div>
+  <div id="dockright">
+    <button class="btn" id="chaoBtn">
+      <svg class="ico" viewBox="0 0 24 24" fill="none"><path d="M12 4.5c4.2 0 6.6 2.9 6.6 7.1 0 4.4-2.9 7-6.6 7s-6.6-2.6-6.6-7c0-4.2 2.4-7.1 6.6-7.1Z" fill="#8fd8ff" stroke="#123a8c" stroke-width="1.8"/><circle cx="9.6" cy="11.6" r="1.5" fill="#123a8c"/><circle cx="14.4" cy="11.6" r="1.5" fill="#123a8c"/><path d="M12 4.5V2.6" stroke="#123a8c" stroke-width="1.8"/><circle cx="12" cy="2.2" r="1.6" fill="#f5b942"/></svg>
+    </button>
+    <button class="btn" id="setBtn">
+      <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.9" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2.2" fill="#fff" stroke="none"/><circle cx="15" cy="12" r="2.2" fill="#fff" stroke="none"/><circle cx="10" cy="17" r="2.2" fill="#fff" stroke="none"/></svg>
+    </button>
+  </div>
+</footer>
+
+<div id="sheet"></div>
+<div id="toast"></div>
+
+<script type="module">
+/* ================================================================
+   Chao Garden 2.5D — section 1, the meadow
+   DOM sprites on a fixed isometric camera. No WebGL, no build step.
+   ================================================================ */
+
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, html) => {
+  const n = document.createElement(tag);
+  if (cls) n.className = cls;
+  if (html != null) n.innerHTML = html;
+  return n;
+};
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const now = () => Date.now();
+
+/* ---------- iso projection ----------
+   world units are tiles. one tile is 96 design px across the diamond. */
+const DESIGN_W = 1920;
+const DESIGN_H = 1080;
+const ISO_X = 96;
+const ISO_Y = 48;
+const ORIGIN_X = DESIGN_W * 0.5;
+const ORIGIN_Y = DESIGN_H * 0.585;
+
+function toPx(wx, wz) {
+  return { x: ORIGIN_X + (wx - wz) * ISO_X, y: ORIGIN_Y + (wx + wz) * ISO_Y };
+}
+function depthOf(wx, wz) {
+  return 400 + Math.round((wx + wz) * 24);
+}
+
+/* ---------- content ---------- */
+const CROPS = {
+  berry: { name: 'Garden Berry', grow: 35e3,  cost: 10, rings: 10, yield: 2 },
+  peach: { name: 'Sun Peach',    grow: 120e3, cost: 30, rings: 30, yield: 2 },
+  grain: { name: 'Star Grain',   grow: 300e3, cost: 60, rings: 60, yield: 2 },
+};
+
+const PROPS = [
+  { id: 'house', art: 'chao-house', wx: -2.95, wz: -1.95, h: 430, sh: 330, kind: 'house' },
+  { id: 'treeA', art: 'tree-shade', wx: -6.30, wz:  0.55, h: 300, sh: 240, kind: 'decor' },
+  { id: 'treeB', art: 'tree-palm',  wx:  5.55, wz: -2.15, h: 300, sh: 150, kind: 'decor' },
+  { id: 'treeC', art: 'tree-palm',  wx:  6.55, wz: -1.05, h: 260, sh: 130, kind: 'decor' },
+  { id: 'rockA', art: 'rock-a',     wx: -5.20, wz:  2.55, h: 92,  sh: 130, kind: 'decor' },
+  { id: 'flowA', art: 'flowers',    wx:  3.35, wz:  2.55, h: 74,  sh: 96,  kind: 'decor' },
+  { id: 'flowB', art: 'flowers',    wx: -1.95, wz:  3.35, h: 66,  sh: 88,  kind: 'decor' },
+];
+
+const PLOTS = [
+  { id: 'p0', wx: -0.10, wz: 0.95 },
+  { id: 'p1', wx:  1.80, wz: 0.95 },
+  { id: 'p2', wx: -0.10, wz: 2.85 },
+  { id: 'p3', wx:  1.80, wz: 2.85 },
+];
+const PLOT_W = 168;
+const PLOT_H = 96;
+
+/* ---------- save ---------- */
+const SAVE_KEY = 'chao25d.save.v1';
+const freshState = () => ({
+  v: 1,
+  rings: 180,
+  xp: 0,
+  level: 1,
+  pantry: 0,
+  pantryMax: 45,
+  plots: PLOTS.map(() => ({ crop: null, at: 0, ready: 0 })),
+  chao: { name: 'Chao', color: 'chao-blue', wx: 0.4, wz: 0.2, mood: 72, hunger: 40, petAt: 0 },
+  seenIntro: false,
+});
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) return freshState();
+    const p = JSON.parse(raw);
+    const s = freshState();
+    if (typeof p.rings === 'number') s.rings = p.rings;
+    if (typeof p.xp === 'number') s.xp = p.xp;
+    if (typeof p.level === 'number') s.level = p.level;
+    if (typeof p.pantry === 'number') s.pantry = p.pantry;
+    if (Array.isArray(p.plots)) {
+      for (let i = 0; i < s.plots.length; i++) {
+        const q = p.plots[i];
+        if (!q) continue;
+        s.plots[i].crop = CROPS[q.crop] ? q.crop : null;
+        s.plots[i].at = Number(q.at) || 0;
+        s.plots[i].ready = Number(q.ready) || 0;
+      }
+    }
+    if (p.chao && typeof p.chao === 'object') {
+      const c = s.chao;
+      if (typeof p.chao.name === 'string') c.name = p.chao.name.slice(0, 14);
+      if (typeof p.chao.color === 'string') c.color = p.chao.color;
+      if (Number.isFinite(p.chao.wx)) c.wx = p.chao.wx;
+      if (Number.isFinite(p.chao.wz)) c.wz = p.chao.wz;
+      if (Number.isFinite(p.chao.mood)) c.mood = clamp(p.chao.mood, 0, 100);
+      if (Number.isFinite(p.chao.hunger)) c.hunger = clamp(p.chao.hunger, 0, 100);
+      if (Number.isFinite(p.chao.petAt)) c.petAt = p.chao.petAt;
+    }
+    return s;
+  } catch (e) {
+    return freshState();
+  }
+}
+
+let S = loadState();
+let saveT = 0;
+function save() {
+  try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); } catch (e) {}
+}
+function saveSoon() {
+  if (saveT) return;
+  saveT = setTimeout(() => { saveT = 0; save(); }, 260);
+}
+
+/* ---------- level ---------- */
+const needFor = (lvl) => Math.round(60 * Math.pow(lvl, 1.45));
+
+function addXp(n) {
+  if (!(n > 0)) return;
+  S.xp += n;
+  let up = 0;
+  while (S.xp >= needFor(S.level)) {
+    S.xp -= needFor(S.level);
+    S.level += 1;
+    up += 1;
+  }
+  paintHud();
+  if (up) {
+    toast('Level ' + S.level);
+    bump();
+  }
+  saveSoon();
+}
+
+/* ---------- hud ---------- */
+function paintHud() {
+  $('#rings').textContent = S.rings;
+  $('#lvl').textContent = S.level;
+  $('#pantry').textContent = S.pantry + ' / ' + S.pantryMax;
+  const need = needFor(S.level);
+  const pct = clamp(S.xp / need, 0, 1) * 100;
+  $('#xpbar').firstElementChild.style.width = pct.toFixed(1) + '%';
+  $('#xptext').textContent = S.xp + ' / ' + need + ' XP';
+}
+
+let toastHost = $('#toast');
+function toast(msg) {
+  const t = el('div', 'tst', msg);
+  toastHost.appendChild(t);
+  setTimeout(() => {
+    t.style.transition = 'opacity .3s ease';
+    t.style.opacity = '0';
+    setTimeout(() => t.remove(), 320);
+  }, 1700);
+}
+
+function bump() {
+  const r = $('#lvlring');
+  r.animate(
+    [{ transform: 'scale(1)' }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' }],
+    { duration: 380, easing: 'ease-out' }
+  );
+}
+
+/* ---------- world build ---------- */
+const world = $('#world');
+const propEls = new Map();
+const plotEls = [];
+let chaoEl = null;
+
+function buildProp(p) {
+  const n = el('div', 'prop');
+  const sh = el('div', 'sh');
+  sh.style.width = (p.sh * 1.9) + 'px';
+  sh.style.height = (p.sh * 0.7) + 'px';
+  sh.style.opacity = p.kind === 'decor' ? '.30' : '.38';
+  const img = el('img');
+  img.src = 'art/' + p.art + '.webp';
+  img.alt = '';
+  img.style.height = p.h + 'px';
+  img.style.width = 'auto';
+  img.draggable = false;
+  const pt = toPx(p.wx, p.wz);
+  n.style.transform = 'translate(' + pt.x.toFixed(1) + 'px,' + pt.y.toFixed(1) + 'px)';
+  n.style.zIndex = depthOf(p.wx, p.wz);
+  n.appendChild(sh);
+  n.appendChild(img);
+  n.dataset.id = p.id;
+  n.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    onPropTap(p);
+  });
+  world.appendChild(n);
+  propEls.set(p.id, { node: n, img, data: p });
+  return img;
+}
+
+function buildPlot(p, i) {
+  const n = el('div', 'prop');
+  const sh = el('div', 'sh');
+  sh.style.width = (PLOT_W * 1.02) + 'px';
+  sh.style.height = (PLOT_W * 0.34) + 'px';
+  sh.style.opacity = '.30';
+  const img = el('img');
+  img.src = 'art/plot-empty.webp';
+  img.alt = '';
+  img.style.height = PLOT_H + 'px';
+  img.draggable = false;
+  const tag = el('div', 'tag');
+  const pt = toPx(p.wx, p.wz);
+  n.style.transform = 'translate(' + pt.x.toFixed(1) + 'px,' + pt.y.toFixed(1) + 'px)';
+  n.style.zIndex = depthOf(p.wx, p.wz);
+  n.appendChild(sh);
+  n.appendChild(img);
+  n.appendChild(tag);
+  n.dataset.plot = String(i);
+  n.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    onPlotTap(i);
+  });
+  world.appendChild(n);
+  plotEls.push({ node: n, img, tag, data: p, i });
+}
+
+function buildChao() {
+  const n = el('div', 'chao');
+  const sh = el('div', 'sh');
+  sh.style.width = '86px';
+  sh.style.height = '30px';
+  const img = el('img');
+  img.src = 'art/' + S.chao.color + '.webp';
+  img.alt = '';
+  img.style.height = '132px';
+  img.draggable = false;
+  n.appendChild(sh);
+  n.appendChild(img);
+  n.style.zIndex = 900;
+  n.addEventListener('pointerdown', (e) => {
+    e.stopPropagation();
+    petChao();
+  });
+  world.appendChild(n);
+  chaoEl = { node: n, img, sh };
+}
+
+/* ---------- plot logic ---------- */
+function plotState(i) {
+  const p = S.plots[i];
+  if (!p.crop) return { state: 'empty' };
+  if (now() >= p.ready) return { state: 'ripe', crop: CROPS[p.crop] };
+  return { state: 'growing', crop: CROPS[p.crop], left: p.ready - now(), total: CROPS[p.crop].grow };
+}
+
+function paintPlots() {
+  for (const pl of plotEls) {
+    const st = plotState(pl.i);
+    const src = st.state === 'empty' ? 'plot-empty'
+      : st.state === 'ripe' ? 'plot-ripe'
+      : 'plot-sprout';
+    const want = 'art/' + src + '.webp';
+    if (pl.img.dataset.src !== want) {
+      pl.img.dataset.src = want;
+      pl.img.src = want;
+    }
+    if (st.state === 'growing') {
+      const pct = clamp(1 - st.left / st.total, 0, 1) * 100;
+      pl.tag.style.display = 'flex';
+      pl.tag.innerHTML = '<span class="bar"><i style="width:' + pct.toFixed(1) + '%"></i></span>' + fmtLeft(st.left);
+    } else if (st.state === 'ripe') {
+      pl.tag.style.display = 'flex';
+      pl.tag.innerHTML = 'READY';
+    } else {
+      pl.tag.style.display = 'none';
+    }
+  }
+}
+
+function fmtLeft(ms) {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  if (s < 60) return s + 's';
+  const m = Math.floor(s / 60);
+  if (m < 60) return m + 'm ' + String(s % 60).padStart(2, '0') + 's';
+  return Math.floor(m / 60) + 'h ' + (m % 60) + 'm';
+}
+
+function onPlotTap(i) {
+  const st = plotState(i);
+  if (st.state === 'empty') {
+    openPlantSheet(i);
+    return;
+  }
+  if (st.state === 'ripe') {
+    const crop = st.crop;
+    if (S.pantry + crop.yield > S.pantryMax) {
+      toast('Pantry full');
+      return;
+    }
+    S.pantry += crop.yield;
+    S.rings += crop.rings;
+    S.plots[i] = { crop: null, at: 0, ready: 0 };
+    addXp(8);
+    paintPlots();
+    paintHud();
+    saveSoon();
+    toast(crop.name + ' x' + crop.yield);
+    return;
+  }
+  toast('Still growing');
+}
+
+function openPlantSheet(i) {
+  const rows = Object.entries(CROPS).map(([key, c]) => {
+    const afford = S.rings >= c.cost;
+    return '<button class="opt" data-crop="' + key + '"' + (afford ? '' : ' disabled') + '>'
+      + '<span class="dot"></span>'
+      + '<span>' + c.name + '<br><small style="font-size:10px;color:#8a7a5a">' + fmtLeft(c.grow) + ' &middot; yields ' + c.yield + '</small></span>'
+      + '<span class="cost">' + c.cost + ' R</span>'
+      + '</button>';
+  }).join('');
+  showSheet({
+    title: 'Plant a crop',
+    sub: 'Pantry ' + S.pantry + ' of ' + S.pantryMax,
+    body: rows,
+    onBody: (root) => {
+      root.querySelectorAll('.opt').forEach((b) => {
+        b.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          plant(i, b.dataset.crop);
+        });
+      });
+    },
+  });
+}
+
+function plant(i, key) {
+  const c = CROPS[key];
+  if (!c) return;
+  if (S.rings < c.cost) { toast('Not enough rings'); return; }
+  S.rings -= c.cost;
+  S.plots[i] = { crop: key, at: now(), ready: now() + c.grow };
+  addXp(4);
+  paintHud();
+  paintPlots();
+  saveSoon();
+  closeSheet();
+  toast(c.name + ' planted');
+}
+
+/* ---------- chao ---------- */
+const chaoAI = { tx: 0.4, tz: 0.2, wait: 0, dir: 1, bob: 0 };
+
+function petChao() {
+  const c = S.chao;
+  if (now() - c.petAt < 900) return;
+  c.petAt = now();
+  c.mood = clamp(c.mood + 6, 0, 100);
+  addXp(2);
+  toast(c.name + ' is happy');
+  chaoEl.img.animate(
+    [{ transform: 'translate(-50%,-100%) scale(1,1)' },
+     { transform: 'translate(-50%,-100%) scale(1.1,.9)' },
+     { transform: 'translate(-50%,-100%) scale(1,1)' }],
+    { duration: 420, easing: 'ease-out' }
+  );
+  saveSoon();
+}
+
+function pickChaoTarget() {
+  const r = 2.6;
+  chaoAI.tx = clamp(S.chao.wx + (Math.random() * 2 - 1) * r, -4.4, 4.4);
+  chaoAI.tz = clamp(S.chao.wz + (Math.random() * 2 - 1) * r, -2.6, 3.4);
+  chaoAI.wait = 900 + Math.random() * 2200;
+}
+
+function stepChao(dt) {
+  const c = S.chao;
+  const dx = chaoAI.tx - c.wx;
+  const dz = chaoAI.tz - c.wz;
+  const d = Math.hypot(dx, dz);
+  if (d > 0.06) {
+    const sp = Math.min(d, 0.85 * dt);
+    c.wx += (dx / d) * sp;
+    c.wz += (dz / d) * sp;
+    chaoAI.dir = dx + dz < 0 ? -1 : 1;
+    chaoAI.bob += dt * 11;
+  } else {
+    chaoAI.bob += dt * 3.2;
+    chaoAI.wait -= dt * 1000;
+    if (chaoAI.wait <= 0) pickChaoTarget();
+  }
+  c.hunger = clamp(c.hunger + dt * 0.55, 0, 100);
+  if (c.hunger > 88) c.mood = clamp(c.mood - dt * 0.9, 0, 100);
+
+  const pt = toPx(c.wx, c.wz);
+  const bob = Math.sin(chaoAI.bob) * 2.4;
+  chaoEl.node.style.transform = 'translate(' + pt.x.toFixed(1) + 'px,' + (pt.y + bob).toFixed(1) + 'px)';
+  chaoEl.node.style.zIndex = String(depthOf(c.wx, c.wz) + 30);
+  chaoEl.img.style.transform = 'translate(-50%,-100%) scaleX(' + (chaoAI.dir < 0 ? -1 : 1) + ')';
+}
+
+/* ---------- props ---------- */
+function onPropTap(p) {
+  if (p.kind === 'house') {
+    showSheet({
+      title: 'Chao House',
+      sub: 'A round little home for round little creatures',
+      body: '<div class="sh-row"><b>Residents</b><span>1</span></div>'
+        + '<div class="sh-row"><b>Mood</b><span>' + Math.round(S.chao.mood) + '%</span></div>'
+        + '<div class="sh-row"><b>Hunger</b><span>' + Math.round(S.chao.hunger) + '%</span></div>'
+        + '<div style="margin-top:8px;color:#7a6a4a;font-size:11.5px;font-weight:700">Nests, eggs and the Chao list arrive with the next section.</div>',
+      actions: [{ label: 'Close', cls: '', fn: closeSheet }],
+    });
+  } else {
+    showSheet({
+      title: 'Garden',
+      sub: 'Decor',
+      body: '<div style="color:#7a6a4a;font-size:12px;font-weight:700">Long-press to move or store this prop. Moving arrives with the placement section.</div>',
+      actions: [{ label: 'Close', cls: '', fn: closeSheet }],
+    });
+  }
+}
+
+/* ---------- sheet ---------- */
+const sheet = $('#sheet');
+function showSheet(cfg) {
+  sheet.innerHTML = '';
+  const head = el('div', 'sh-head');
+  const title = el('div', 'sh-title', cfg.title || '');
+  head.appendChild(title);
+  const close = el('button', 'sh-close', '&times;');
+  close.addEventListener('pointerdown', (e) => { e.stopPropagation(); closeSheet(); });
+  head.appendChild(close);
+  sheet.appendChild(head);
+  if (cfg.sub) sheet.appendChild(el('div', 'sh-sub', cfg.sub));
+  const body = el('div', 'sh-body');
+  if (cfg.body) body.innerHTML = cfg.body;
+  sheet.appendChild(body);
+  if (cfg.onBody) cfg.onBody(body);
+  if (cfg.actions && cfg.actions.length) {
+    const row = el('div', 'sh-actions');
+    cfg.actions.forEach((a) => {
+      const b = el('button', 'btn ' + (a.cls || ''), a.label);
+      b.addEventListener('pointerdown', (e) => { e.stopPropagation(); a.fn(); });
+      row.appendChild(b);
+    });
+    sheet.appendChild(row);
+  }
+  sheet.classList.add('on');
+}
+function closeSheet() { sheet.classList.remove('on'); }
+
+/* ---------- settings ---------- */
+$('#setBtn').addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
+  showSheet({
+    title: 'Settings',
+    sub: 'Chao Garden, build 1',
+    body: '<div class="sh-row"><b>Save</b><span>' + S.plots.filter((p) => p.crop).length + ' plots planted</span></div>'
+      + '<div class="sh-row"><b>Version</b><span>1.0.0</span></div>',
+    actions: [
+      { label: 'Reload Latest Version', cls: 'gold', fn: () => { location.replace(location.pathname + '?v=' + now()); } },
+      { label: 'Reset Save', cls: '', fn: resetSave },
+    ],
+  });
+});
+
+function resetSave() {
+  showSheet({
+    title: 'Reset save?',
+    sub: 'This clears rings, level, plots and your Chao.',
+    body: '<div style="color:#7a6a4a;font-size:12px;font-weight:700">There is no undo.</div>',
+    actions: [
+      { label: 'Keep playing', cls: '', fn: closeSheet },
+      { label: 'Reset', cls: 'gold', fn: () => {
+        try { localStorage.removeItem(SAVE_KEY); } catch (e) {}
+        S = freshState();
+        chaoEl.img.src = 'art/' + S.chao.color + '.webp';
+        paintHud();
+        paintPlots();
+        closeSheet();
+        toast('Save reset');
+      } },
+    ],
+  });
+}
+
+$('#chaoBtn').addEventListener('pointerdown', (e) => {
+  e.stopPropagation();
+  showSheet({
+    title: S.chao.name,
+    sub: 'A young Chao',
+    body: '<div class="sh-row"><b>Mood</b><span>' + Math.round(S.chao.mood) + '%</span></div>'
+      + '<div class="sh-row"><b>Hunger</b><span>' + Math.round(S.chao.hunger) + '%</span></div>'
+      + '<div class="sh-row"><b>Swim</b><span>E</span></div>'
+      + '<div class="sh-row"><b>Fly</b><span>E</span></div>'
+      + '<div class="sh-row"><b>Run</b><span>E</span></div>'
+      + '<div class="sh-row"><b>Power</b><span>E</span></div>'
+      + '<div class="sh-row"><b>Stamina</b><span>E</span></div>'
+      + '<div class="sh-row"><b>Luck</b><span>E</span></div>'
+      + '<div style="margin-top:8px;color:#7a6a4a;font-size:11.5px;font-weight:700">Stats, training and toys arrive with the Chao section.</div>',
+    actions: [{ label: 'Close', cls: '', fn: closeSheet }],
+  });
+});
+
+/* ---------- camera ---------- */
+const cam = { x: 0, y: 0, z: 1, base: 1 };
+const stage = $('#stage');
+
+function fitCamera() {
+  const vw = stage.clientWidth;
+  const vh = stage.clientHeight;
+  cam.base = Math.max(vw / DESIGN_W, vh / DESIGN_H);
+  cam.z = cam.base;
+  cam.x = (vw - DESIGN_W * cam.z) * 0.5;
+  cam.y = (vh - DESIGN_H * cam.z) * 0.5;
+  applyCam();
+}
+function applyCam() {
+  world.style.transform = 'translate3d(' + cam.x.toFixed(2) + 'px,' + cam.y.toFixed(2) + 'px,0) scale(' + cam.z.toFixed(4) + ')';
+}
+function clampCam() {
+  const vw = stage.clientWidth;
+  const vh = stage.clientHeight;
+  const w = DESIGN_W * cam.z;
+  const h = DESIGN_H * cam.z;
+  const slackX = Math.max(0, (w - vw) * 0.5) + 40;
+  const slackY = Math.max(0, (h - vh) * 0.5) + 30;
+  cam.x = clamp(cam.x, vw - w - slackX, slackX);
+  cam.y = clamp(cam.y, vh - h - slackY, slackY);
+}
+
+let drag = null;
+stage.addEventListener('pointerdown', (e) => {
+  if (e.target.closest('.prop') || e.target.closest('.chao')) return;
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y };
+});
+stage.addEventListener('pointermove', (e) => {
+  if (!drag || drag.id !== e.pointerId) return;
+  cam.x = drag.cx + (e.clientX - drag.x);
+  cam.y = drag.cy + (e.clientY - drag.y);
+  clampCam();
+  applyCam();
+});
+const endDrag = (e) => { if (drag && drag.id === e.pointerId) drag = null; };
+stage.addEventListener('pointerup', endDrag);
+stage.addEventListener('pointercancel', endDrag);
+
+let pinch = null;
+stage.addEventListener('pointerdown', (e) => {
+  if (pinch) return;
+  if (!e.isPrimary && !pinch) pinch = { d0: 0, z0: cam.z, pts: {} };
+});
+stage.addEventListener('touchstart', (e) => {
+  if (e.touches.length === 2) {
+    const d = Math.hypot(
+      e.touches[0].clientX - e.touches[1].clientX,
+      e.touches[0].clientY - e.touches[1].clientY
+    );
+    pinch = { d0: d, z0: cam.z };
+  }
+}, { passive: true });
+stage.addEventListener('touchmove', (e) => {
+  if (!pinch || e.touches.length !== 2 || !pinch.d0) return;
+  const d = Math.hypot(
+    e.touches[0].clientX - e.touches[1].clientX,
+    e.touches[0].clientY - e.touches[1].clientY
+  );
+  cam.z = clamp(pinch.z0 * (d / pinch.d0), cam.base * 0.85, cam.base * 1.9);
+  clampCam();
+  applyCam();
+}, { passive: true });
+stage.addEventListener('touchend', (e) => {
+  if (e.touches.length < 2) pinch = null;
+}, { passive: true });
+
+/* ---------- boot ---------- */
+const assets = ['art/ground-meadow.webp', 'art/chao-house.webp', 'art/plot-empty.webp', 'art/tree-shade.webp'];
+let loaded = 0;
+
+function paintLoading() {
+  const pct = clamp(loaded / assets.length, 0, 1);
+  $('#loadbar').firstElementChild.style.width = (6 + pct * 94).toFixed(1) + '%';
+}
+
+function boot() {
+  PROPS.forEach(buildProp);
+  PLOTS.forEach(buildPlot);
+  buildChao();
+  paintHud();
+  paintPlots();
+  pickChaoTarget();
+  fitCamera();
+
+  let t0 = performance.now();
+  let last = t0;
+  function frame(t) {
+    const dt = Math.min(0.05, (t - last) / 1000);
+    last = t;
+    stepChao(dt);
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+
+  let tick = 0;
+  setInterval(() => {
+    paintPlots();
+    tick++;
+    if (tick % 8 === 0) { paintHud(); save(); }
+  }, 250);
+
+  setTimeout(() => {
+    $('#splash').classList.add('off');
+    if (!S.seenIntro) {
+      S.seenIntro = true;
+      save();
+      setTimeout(() => toast('Tap a plot to plant'), 500);
+    }
+  }, 420);
+}
+
+const ground = $('#ground');
+let booted = false;
+function start() {
+  if (booted) return;
+  booted = true;
+  loaded = assets.length;
+  paintLoading();
+  boot();
+}
+
+/* the ground may already be decoded by the time this module runs */
+if (ground.complete && ground.naturalWidth > 0) {
+  start();
+} else {
+  ground.addEventListener('load', () => {
+    loaded = Math.max(loaded, 1);
+    paintLoading();
+    start();
+  });
+  ground.addEventListener('error', () => {
+    loaded = Math.max(loaded, 1);
+    paintLoading();
+    start();
+  });
+}
+
+/* fallback so a stalled image never blocks the meadow forever */
+setTimeout(start, 2400);
+
+/* keep the camera honest when the viewport changes */
+window.addEventListener('resize', () => { fitCamera(); });
+window.addEventListener('orientationchange', () => { setTimeout(fitCamera, 120); });
+</script>
+</body>
+</html>
